@@ -95,11 +95,35 @@ KEY_METRICS = [
 ]
 
 OVERVIEW_BULLETS = [
-    ("Founded in 1956", "by the Van Rompuy family, Sample Bank is now Belgium's 5th-largest bank by deposits, serving over 1.7m customers in Belgium, Luxembourg and the Netherlands"),
+    ("Founded in 1956", "by the Van Rompuy family, Sample Bank is a mid-sized Belgian retail bank-insurer serving over 1.7m customers in Belgium and the Netherlands"),
     ("Offers a family-focused product suite", "— savings, mortgage lending, insurance and wealth management — through its banking and insurance arms"),
     ("Operates a hybrid distribution model:", "370 branch offices, an advanced digital channel, and an extensive network of self-employed tied agents"),
     ("Strong commercial momentum", "driven by an efficient operating model, delivering robust profitability and a high solvency ratio"),
-    ("Historically organic growth,", "with a strategic pivot announced for late 2025 through the attempt to acquire NIBC"),
+    ("Historically organic growth", "with a measured expansion of the Dutch franchise (Argenta Nederland) and a growing share of the Belgian deposits market"),
+]
+
+# ── Slide 2 mini-bandeau data (last FY only) ─────────────────────
+BANDEAU_HQ = "Antwerp, Belgium"
+BANDEAU_FOUNDED = "Founded 1956"
+BANDEAU_EMPLOYEES = "~3,900 employees"
+BANDEAU_REGULATOR = "Regulator: NBB / ECB"
+BANDEAU_STAKEHOLDER_NAME = "Peter Devlies"
+BANDEAU_STAKEHOLDER_TITLE = "CEO (since Jan 2023)"
+BANDEAU_STAKEHOLDER2_NAME = "Christian Van Rompuy"
+BANDEAU_STAKEHOLDER2_TITLE = "Chair of the Board"
+BANDEAU_STRUCTURE_BULLETS = [
+    "Parent holding: Argenta Bank- en Verzekeringsgroep (BVg)",
+    "Two operating pillars — banking (Argenta Spaarbank) and insurance (Argenta Assuranties)",
+    "Dutch franchise via Argenta Nederland; AM arm via Argenta Asset Management (LUX)",
+]
+# Six last-FY KPI boxes: (big_figure, small_caption)
+BANDEAU_KPIS = [
+    ("€918m",   "FY24 Net banking income"),
+    ("€327m",   "FY24 Net profit"),
+    ("€44.0bn", "FY24 Loans to customers"),
+    ("20.4%",   "FY24 RoNE"),
+    ("28.7%",   "FY24 CET1 ratio"),
+    ("€43.7bn", "FY24 Customer deposits"),
 ]
 
 # Financial table data: (metric, [y1, y2, y3, y4, cagr_str], section, is_bold)
@@ -592,8 +616,20 @@ def build():
                 NOTES_TEXT, font_size=5.5, color=GRAY)
 
     # ─── FOOTER BAR (BNP Paribas style) ──────────────────────────
+    _add_footer(slide, page="1")
+
+    # ─── SLIDE 2 — MINI-BANDEAU SUMMARY ──────────────────────────
+    slide2 = prs.slides.add_slide(prs.slide_layouts[6])
+    _build_mini_bandeau(slide2)
+
+    return prs
+
+
+# ══════════════════════════════════════════════════════════════════
+# SHARED FOOTER
+# ══════════════════════════════════════════════════════════════════
+def _add_footer(slide, page="1"):
     add_rect(slide, 0, FOOTER_T, SLIDE_W.inches, FOOTER_H, GREEN_DARK)
-    # Left: BNP branding
     tb_l = slide.shapes.add_textbox(Inches(MARGIN + 0.05), Inches(FOOTER_T + 0.06), Inches(5), Inches(0.22))
     tf_l = tb_l.text_frame; tf_l.word_wrap = False
     p_l = tf_l.paragraphs[0]
@@ -601,12 +637,123 @@ def build():
     r_bnp.font.bold = True; r_bnp.font.color.rgb = WHITE; r_bnp.font.name = "Calibri"
     r_tag = p_l.add_run(); r_tag.text = "    The bank for a changing world"
     r_tag.font.size = Pt(6.5); r_tag.font.color.rgb = RGBColor(0xCC, 0xCC, 0xCC); r_tag.font.name = "Calibri"
-    # Right: context
     add_textbox(slide, SLIDE_W.inches - 5, FOOTER_T + 0.06, 4.7, 0.22,
-                f"{FOOTER_TEXT}   |   {COMPANY_SHORT}   |   {PROFILE_DATE}   |   1",
+                f"{FOOTER_TEXT}   |   {COMPANY_SHORT}   |   {PROFILE_DATE}   |   {page}",
                 font_size=6.5, color=RGBColor(0xCC, 0xCC, 0xCC), align=PP_ALIGN.RIGHT)
 
-    return prs
+
+# ══════════════════════════════════════════════════════════════════
+# SLIDE 2 — MINI-BANDEAU (summary card, for mobile / email)
+# ══════════════════════════════════════════════════════════════════
+def _build_mini_bandeau(slide):
+    """Single horizontal band with logo / HQ / stakeholder / shareholding
+    / structure bullets / KPI grid (6 boxes). No header bar, only footer."""
+
+    # Top title
+    add_textbox(slide, MARGIN, 0.45, SLIDE_W.inches - 2 * MARGIN, 0.35,
+                f"{COMPANY_NAME} — Key facts at a glance",
+                font_size=16, bold=True, color=GREEN_DARK)
+    add_textbox(slide, MARGIN, 0.85, SLIDE_W.inches - 2 * MARGIN, 0.22,
+                f"As of FY24   |   {PROFILE_DATE}",
+                font_size=8, italic=True, color=GRAY)
+
+    # Band geometry
+    BAND_T = 1.6
+    BAND_H = 4.2
+    inner_pad = 0.15
+
+    # Soft outer frame (very light green fill + subtle border)
+    band = add_rect(slide, MARGIN, BAND_T, SLIDE_W.inches - 2 * MARGIN, BAND_H, GREEN_BG)
+    band.line.color.rgb = LIGHT_GRAY
+    band.line.width = Pt(0.25)
+
+    # Zone widths (in inches) — 5 cells left-to-right
+    zone_w = [1.8, 2.0, 2.1, 2.3, 4.2]  # logo | HQ | stakeholder | shareholding | KPIs
+    gutter = 0.10
+    total = sum(zone_w) + gutter * (len(zone_w) - 1)
+    zone_x = [MARGIN + inner_pad]
+    for w in zone_w[:-1]:
+        zone_x.append(zone_x[-1] + w + gutter)
+
+    zy = BAND_T + inner_pad
+    zh = BAND_H - 2 * inner_pad
+
+    # Zone 1 — Logo placeholder + country
+    add_rect(slide, zone_x[0] + 0.15, zy + 0.35, zone_w[0] - 0.3, 1.2, WHITE)
+    add_textbox(slide, zone_x[0], zy + 0.7, zone_w[0], 0.55,
+                LOGO_TEXT, font_size=15, bold=True, color=GREEN_DARK, align=PP_ALIGN.CENTER)
+    add_textbox(slide, zone_x[0], zy + zh - 1.2, zone_w[0], 0.3,
+                COMPANY_SHORT, font_size=10, bold=True, color=BLACK, align=PP_ALIGN.CENTER)
+    add_textbox(slide, zone_x[0], zy + zh - 0.85, zone_w[0], 0.25,
+                "Belgium", font_size=8, italic=True, color=GRAY, align=PP_ALIGN.CENTER)
+
+    # Zone 2 — HQ / founded / employees / regulator
+    _bandeau_section_title(slide, zone_x[1], zy, zone_w[1], "Head office")
+    facts = [BANDEAU_HQ, BANDEAU_FOUNDED, BANDEAU_EMPLOYEES, BANDEAU_REGULATOR]
+    fy = zy + 0.38
+    for f in facts:
+        add_textbox(slide, zone_x[1], fy, zone_w[1], 0.22,
+                    "• " + f, font_size=8, color=BLACK)
+        fy += 0.32
+
+    # Zone 3 — Main stakeholder(s)
+    _bandeau_section_title(slide, zone_x[2], zy, zone_w[2], "Main stakeholder")
+    add_textbox(slide, zone_x[2], zy + 0.42, zone_w[2], 0.25,
+                BANDEAU_STAKEHOLDER_NAME, font_size=10, bold=True, color=BLACK)
+    add_textbox(slide, zone_x[2], zy + 0.65, zone_w[2], 0.22,
+                BANDEAU_STAKEHOLDER_TITLE, font_size=7.5, italic=True, color=GRAY)
+    add_textbox(slide, zone_x[2], zy + 1.05, zone_w[2], 0.25,
+                BANDEAU_STAKEHOLDER2_NAME, font_size=9, bold=True, color=BLACK)
+    add_textbox(slide, zone_x[2], zy + 1.28, zone_w[2], 0.22,
+                BANDEAU_STAKEHOLDER2_TITLE, font_size=7.5, italic=True, color=GRAY)
+    # Structure bullets below
+    add_textbox(slide, zone_x[2], zy + 1.7, zone_w[2], 0.22,
+                "Structure", font_size=7.5, bold=True, italic=True, color=GREEN_DARK)
+    sy = zy + 1.95
+    for b in BANDEAU_STRUCTURE_BULLETS:
+        add_textbox(slide, zone_x[2], sy, zone_w[2], 0.5,
+                    "▸ " + b, font_size=6.5, color=BLACK)
+        sy += 0.48
+
+    # Zone 4 — Shareholding (small pie)
+    _bandeau_section_title(slide, zone_x[3], zy, zone_w[3], "Shareholding")
+    sh_labels = [s[0] for s in SHAREHOLDERS]
+    sh_sizes  = [s[1] for s in SHAREHOLDERS]
+    sh_colors = [s[2] for s in SHAREHOLDERS]
+    pie_buf = make_pie_chart(sh_labels, sh_sizes, sh_colors, figsize=(2.0, 1.5))
+    slide.shapes.add_picture(pie_buf,
+                             Inches(zone_x[3]), Inches(zy + 0.35),
+                             Inches(zone_w[3]), Inches(zh - 0.5))
+
+    # Zone 5 — KPI grid (3 cols x 2 rows) with last-FY key metrics
+    _bandeau_section_title(slide, zone_x[4], zy, zone_w[4], "Key KPIs — last FY")
+    kpi_t = zy + 0.4
+    kpi_h = (zh - 0.5) / 2
+    kpi_w = (zone_w[4] - 0.1 * 2) / 3
+    for i, (val, cap) in enumerate(BANDEAU_KPIS):
+        r, c = divmod(i, 3)
+        kx = zone_x[4] + c * (kpi_w + 0.1)
+        ky = kpi_t + r * (kpi_h + 0.05)
+        box = add_rect(slide, kx, ky, kpi_w, kpi_h - 0.1, WHITE)
+        box.line.color.rgb = LIGHT_GRAY
+        box.line.width = Pt(0.25)
+        add_textbox(slide, kx, ky + 0.12, kpi_w, 0.4,
+                    val, font_size=18, bold=True, color=GREEN_DARK, align=PP_ALIGN.CENTER)
+        add_textbox(slide, kx, ky + 0.6, kpi_w, 0.3,
+                    cap, font_size=7, color=GRAY, align=PP_ALIGN.CENTER)
+
+    # Notes below band
+    add_textbox(slide, MARGIN, BAND_T + BAND_H + 0.1, SLIDE_W.inches - 2 * MARGIN, 0.2,
+                "Key figures in €m unless indicated. Sources: Company annual reports, Pillar 3 disclosures.",
+                font_size=6, italic=True, color=GRAY)
+
+    # Footer
+    _add_footer(slide, page="2")
+
+
+def _bandeau_section_title(slide, left, top, width, text):
+    return add_textbox(slide, left, top, width, 0.25, text,
+                       font_size=9, bold=True, italic=True, color=GREEN_DARK)
 
 
 # ══════════════════════════════════════════════════════════════════
@@ -632,6 +779,33 @@ def clean_pptx(filepath):
                 zout.writestr(item, data)
     shutil.move(tmp, filepath)
 
+
+# ══════════════════════════════════════════════════════════════════
+# PPTX → PDF (LibreOffice headless)
+# ══════════════════════════════════════════════════════════════════
+def pptx_to_pdf(pptx_path):
+    """Convert a PPTX to PDF using LibreOffice headless. Returns PDF path.
+
+    Requires LibreOffice (with Impress) + Java runtime:
+      macOS:   brew install --cask libreoffice
+      Debian:  apt install libreoffice-impress default-jre-headless
+    """
+    import subprocess, os, tempfile
+    pptx_path = os.path.abspath(pptx_path)
+    out_dir = os.path.dirname(pptx_path)
+    pdf_path = os.path.splitext(pptx_path)[0] + ".pdf"
+    # Isolated user profile prevents lock conflicts when LO is run concurrently
+    with tempfile.TemporaryDirectory(prefix="lo-profile-") as profile_dir:
+        subprocess.run(
+            ["libreoffice", "--headless",
+             f"-env:UserInstallation=file://{profile_dir}",
+             "--convert-to", "pdf", "--outdir", out_dir, pptx_path],
+            check=True, timeout=180,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+    return pdf_path
+
+
 # ══════════════════════════════════════════════════════════════════
 # MAIN
 # ══════════════════════════════════════════════════════════════════
@@ -640,3 +814,8 @@ if __name__ == "__main__":
     prs.save(OUTPUT_PATH)
     clean_pptx(OUTPUT_PATH)
     print(f"Profile saved to: {OUTPUT_PATH}")
+    try:
+        pdf = pptx_to_pdf(OUTPUT_PATH)
+        print(f"PDF saved to:     {pdf}")
+    except Exception as e:
+        print(f"PDF export skipped ({e}); ensure LibreOffice is installed.")

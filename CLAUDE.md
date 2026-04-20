@@ -44,11 +44,20 @@ screenshots/               # Visual reference for the IB look
 
 ## Dependencies
 
+### Python
+
 ```
 pip install -r requirements.txt
 ```
 
 Packages: openpyxl, python-pptx, matplotlib, Pillow, numpy, lxml.
+
+### LibreOffice (for PPTX → PDF)
+
+- macOS:  `brew install --cask libreoffice`
+- Debian: `apt install libreoffice-impress default-jre-headless`
+
+Used by `build_slide.pptx_to_pdf()` to produce the portable PDF export.
 
 ## Reference profiles
 

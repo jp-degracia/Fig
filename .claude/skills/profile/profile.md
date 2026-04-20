@@ -19,8 +19,9 @@ Output must match the visual standard of the reference screenshots in `screensho
 2. **Research** — Gather all required data and download source documents
 3. **Clarify** — Ask the user targeted questions (one at a time) until 95% confident
 4. **Excel** — Generate the audit trail workbook with IB formatting and Excel formulas
-5. **PowerPoint** — Generate the 1-pager slide
-6. **Log** — Update the profile log
+5. **PowerPoint** — Generate the 2-slide deck (detailed 1-pager + mini-bandeau summary)
+6. **PDF** — Convert the PPTX to PDF for portable viewing (iPad, email, mobile)
+7. **Log** — Update the profile log
 
 ---
 
@@ -197,13 +198,18 @@ Save to: `profiles/[company-slug]/[company-slug]-audit.xlsx`
 
 ---
 
-## Step 5: PowerPoint Slide
+## Step 5: PowerPoint Deck
+
+The deck has **2 slides**:
+
+- **Slide 1** — the full IB 1-pager (detailed profile)
+- **Slide 2** — a **mini-bandeau** summary card for quick reference / sharing
 
 ### Read the Reference Script
 
-Read the reference script at `${CLAUDE_SKILL_DIR}/scripts/build_slide.py` — it shows the exact slide layout, positioning, fonts, and chart generation matching the screenshots. Adapt it with the actual company data.
+Read the reference script at `${CLAUDE_SKILL_DIR}/scripts/build_slide.py` — it shows the exact slide layout, positioning, fonts, and chart generation matching the screenshots. It builds both slides. Adapt it with the actual company data.
 
-### Slide Layout
+### Slide 1 Layout
 
 The slide is **widescreen 16:9** (13.333" × 7.5"). Layout zones:
 
@@ -295,6 +301,47 @@ Choose 2 based on data availability and relevance:
 | **Shareholding Structure** | Family-owned, PE-backed | Pie chart |
 | **Branch Network** | Retail banks | Stylized map |
 
+### Slide 2 — Mini-bandeau summary
+
+A compact, single-screen executive card. Use it for email, mobile, cover-page embedding, quick share. Same 16:9 canvas, but everything lives inside a **single horizontal band (~2.0–2.2" tall)** vertically centered, with generous whitespace above and below.
+
+Zones, left to right:
+
+```
++-------------------------------------------------------------------------------------+
+|  [LOGO]   | HQ           | Main stakeholder | Shareholding (micro | KPIs — last FY  |
+|  Company  | Founded YYYY | CEO name/title   |  pie or text %)     | 6 boxes 2 rows  |
+|  Country  | Employees    | Chair (opt.)     |                     |                 |
+|           | Regulator    |                  | 2–3 bullets on      | NBI | Net inc.   |
+|           |              |                  | group structure     | Loans | RoTE    |
+|           |              |                  |                     | CET1% | AuM/dep.|
++-------------------------------------------------------------------------------------+
+```
+
+Sizing:
+- Band top: ~1.8", band height: ~4.0" (leaves ~0.8" margin above, ~1.2" below).
+- Company name + "key facts" header on top of the band.
+- Footer bar only (no header bar) — keeps the slide airy.
+
+KPI block — the **six last-FY KPIs** (no historical, no CAGR):
+
+1. **NBI** (or Total revenue for insurers/AMs)
+2. **Net income**
+3. **Total loans** (or **AuM** for pure wealth managers / asset managers)
+4. **RoTE** (or ROE if TBV not disclosed)
+5. **CET1 ratio** (or **Solvency II ratio** for insurers)
+6. **AuM** *or* **Customer deposits** — pick whichever is more relevant to the business model
+
+Each KPI box:
+- Big figure (20pt bold dark green)
+- Small caption below (6.5pt gray) — e.g., "FY24 Net banking income"
+- Light green tint background (`#E8F5E9`), no border, rounded if possible.
+
+Structure bullets (3 max, 7pt):
+- Legal form / group structure in one line
+- Scope of consolidation (what's in, what's out)
+- Most material recent event shaping today's perimeter
+
 ### Output
 
 Save to: `profiles/[company-slug]/[company-slug]-profile.pptx`
@@ -311,7 +358,29 @@ open profiles/[company-slug]/[company-slug]-profile.pptx
 
 ---
 
-## Step 6: Log
+## Step 6: PDF export
+
+Convert the cleaned PPTX to PDF using **LibreOffice headless** (installed on the dev environment):
+
+```python
+import subprocess, os
+def pptx_to_pdf(pptx_path):
+    out_dir = os.path.dirname(os.path.abspath(pptx_path))
+    subprocess.run(
+        ["libreoffice", "--headless", "--convert-to", "pdf",
+         "--outdir", out_dir, pptx_path],
+        check=True, timeout=120,
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+```
+
+Output: `profiles/[company-slug]/[company-slug]-profile.pdf` alongside the PPTX.
+
+The PDF is intended for portable viewing (iPad, email attachment, mobile preview). Always keep both formats — the PPTX stays the editable master.
+
+---
+
+## Step 7: Log
 
 After generating, update `profiles/log.md`:
 
@@ -331,7 +400,8 @@ Each profile produces a self-contained folder:
 profiles/
 ├── log.md
 └── [company-slug]/
-    ├── [company-slug]-profile.pptx     # The 1-pager slide
+    ├── [company-slug]-profile.pptx     # The 2-slide deck (editable master)
+    ├── [company-slug]-profile.pdf      # PDF export (portable viewing)
     ├── [company-slug]-audit.xlsx       # Excel audit trail
     └── sources/                         # Downloaded source documents
         ├── annual-report-2024.pdf
